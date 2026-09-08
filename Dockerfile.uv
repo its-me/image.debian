@@ -3,6 +3,7 @@ ARG PYTHON_TAG=python
 
 FROM ghcr.io/its-me/debian:${BASE_TAG} AS builder
 
+ARG BASE_TAG
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
@@ -17,12 +18,20 @@ ARG UV_VERSION
 # practical (amd64/arm64/arm/v7/386, ~15 min); ppc64le, riscv64, and s390x
 # take 4-6+ hours to compile under emulation (riscv64 hit GitHub Actions'
 # 6-hour job limit and was cancelled outright), so those download the
-# official release binary instead.
+# official release binary instead. oldoldstable* is also always routed to the
+# prebuilt binary, regardless of architecture: its base image has newer
+# glibc/openssl/perl already installed from the now-dead security pocket, and
+# the still-live main pocket only offers older *-dev packages pinned to
+# versions that no longer match, so build-essential/libssl-dev can't install.
 RUN set -eu; \
     case "${TARGETARCH}-${TARGETVARIANT}" in \
         ppc64le-) asset=powerpc64le-unknown-linux-gnu ;; \
         riscv64-) asset=riscv64gc-unknown-linux-gnu ;; \
         s390x-)   asset=s390x-unknown-linux-gnu ;; \
+        amd64-)   case "$BASE_TAG" in oldoldstable*) asset=x86_64-unknown-linux-gnu ;;        *) asset="" ;; esac ;; \
+        arm64-)   case "$BASE_TAG" in oldoldstable*) asset=aarch64-unknown-linux-gnu ;;       *) asset="" ;; esac ;; \
+        arm-v7)   case "$BASE_TAG" in oldoldstable*) asset=armv7-unknown-linux-gnueabihf ;;   *) asset="" ;; esac ;; \
+        386-)     case "$BASE_TAG" in oldoldstable*) asset=i686-unknown-linux-gnu ;;          *) asset="" ;; esac ;; \
         *)        asset="" ;; \
     esac; \
     if [ -n "$asset" ]; then \
