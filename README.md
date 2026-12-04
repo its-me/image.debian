@@ -4,14 +4,14 @@ Debian container images built on the official images, published daily, across fi
 
 ## Workflow
 
-- Each suite/flavor combination has its own workflow (`.github/workflows/{stable,stable-slim,stable-backports,testing,...}.yaml`, 13 files total), all built from the same three Dockerfiles — the suite, base image flavor suffix, and derived tags are passed in as build-args/env (`SUITE`, `FLAVOR_SUFFIX`, `BASE_TAG`, `PYTHON_TAG`) rather than hardcoded
+- Each suite/flavor combination has its own workflow (`.github/workflows/{stable,stable-slim,stable-backports,testing,...}.yaml`, 13 files total), all built from the same four Dockerfiles — the suite, base image flavor suffix, and derived tags are passed in as build-args/env (`SUITE`, `FLAVOR_SUFFIX`, `BASE_TAG`, `PYTHON_TAG`) rather than hardcoded
 - There's no upstream release to tie a version to, so every trigger rebuilds and republishes
 - The build matrix for each suite/flavor is resolved from `debian:<suite><flavor-suffix>`'s upstream manifest at run time rather than hardcoded — see [Platforms](#platforms)
 - Each image carries an `org.opencontainers.image.version` label set to the underlying Debian release codename (e.g. `trixie`, visible via `docker inspect`)
 
 ## Images
 
-Each suite/flavor combination produces the same three-tier image stack:
+Each suite/flavor combination produces the same four-tier image stack:
 
 ### Base
 
@@ -65,9 +65,22 @@ docker pull ghcr.io/its-me/debian:testing-slim-uv
 docker pull ghcr.io/its-me/debian:testing-backports-uv
 ```
 
+### ruff
+
+**Dockerfile:** `Dockerfile.ruff`
+**Base:** the Python image for the same suite/flavor
+
+Extends the Python image with [ruff](https://github.com/astral-sh/ruff), installed from the official prebuilt release binary and verified against its published SHA-256 checksum. `linux/arm/v5` is excluded, since ruff publishes no binary for it.
+
+```
+docker pull ghcr.io/its-me/debian:ruff                # stable, default flavor
+docker pull ghcr.io/its-me/debian:slim-ruff            # stable, slim flavor
+docker pull ghcr.io/its-me/debian:testing-ruff
+```
+
 ## Platforms
 
-Each suite/flavor builds whatever platforms Docker Hub currently publishes for `debian:<suite><flavor-suffix>`, resolved from the upstream manifest at build time rather than hardcoded — Debian's per-suite architecture support shifts as its release cycle rolls forward, especially for `oldstable` and `oldoldstable`, and can also differ between the default, `slim`, and `backports` flavors of the same suite. The uv image additionally always excludes `linux/arm/v5`, since neither Rust nor uv's release binaries target it.
+Each suite/flavor builds whatever platforms Docker Hub currently publishes for `debian:<suite><flavor-suffix>`, resolved from the upstream manifest at build time rather than hardcoded — Debian's per-suite architecture support shifts as its release cycle rolls forward, especially for `oldstable` and `oldoldstable`, and can also differ between the default, `slim`, and `backports` flavors of the same suite. The uv and ruff images additionally always exclude `linux/arm/v5`, since neither Rust nor their release binaries target it.
 
 ## Tags
 
@@ -80,6 +93,9 @@ Each suite/flavor builds whatever platforms Docker Hub currently publishes for `
 | `uv` | `stable` uv image, default flavor |
 | `uv-YYMMDD` | date-stamped `stable` uv image, default flavor |
 | `uv-<uv version>` | `stable` uv image, default flavor, stamped with the bundled uv release (e.g. `uv-0.11.32`) |
+| `ruff` | `stable` ruff image, default flavor |
+| `ruff-YYMMDD` | date-stamped `stable` ruff image, default flavor |
+| `ruff-<ruff version>` | `stable` ruff image, default flavor, stamped with the bundled ruff release (e.g. `ruff-0.17.6`) |
 | `<label>` | base image for `<label>` — `slim`, `backports`; `testing`, `testing-slim`, `testing-backports`; `unstable`, `unstable-slim`; `oldstable`, `oldstable-slim`, `oldstable-backports`; `oldoldstable`, `oldoldstable-slim` |
 | `<label>-YYMMDD` | date-stamped base image for `<label>` |
 | `<label>-python` | Python image for `<label>` |
@@ -87,6 +103,9 @@ Each suite/flavor builds whatever platforms Docker Hub currently publishes for `
 | `<label>-uv` | uv image for `<label>` |
 | `<label>-uv-YYMMDD` | date-stamped uv image for `<label>` |
 | `<label>-uv-<uv version>` | uv image for `<label>`, stamped with the bundled uv release |
+| `<label>-ruff` | ruff image for `<label>` |
+| `<label>-ruff-YYMMDD` | date-stamped ruff image for `<label>` |
+| `<label>-ruff-<ruff version>` | ruff image for `<label>`, stamped with the bundled ruff release |
 
 ## Registries
 

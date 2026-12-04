@@ -1,0 +1,56 @@
+ARG BASE_TAG=latest
+ARG PYTHON_TAG=python
+
+FROM ghcr.io/its-me/debian:${BASE_TAG} AS builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG TARGETARCH
+ARG TARGETVARIANT
+ARG RUFF_VERSION
+
+# Installs the official prebuilt glibc release binary, which ruff publishes for
+# every platform built here, verified against its published SHA-256 checksum.
+# Done in a separate stage so curl never ends up in the final image.
+RUN set -eu; \
+    case "${TARGETARCH}-${TARGETVARIANT}" in \
+        amd64-)   asset=x86_64-unknown-linux-gnu ;; \
+        arm64-)   asset=aarch64-unknown-linux-gnu ;; \
+        arm-v7)   asset=armv7-unknown-linux-gnueabihf ;; \
+        386-)     asset=i686-unknown-linux-gnu ;; \
+        ppc64le-) asset=powerpc64le-unknown-linux-gnu ;; \
+        riscv64-) asset=riscv64gc-unknown-linux-gnu ;; \
+        s390x-)   asset=s390x-unknown-linux-gnu ;; \
+        *) echo "unsupported platform: TARGETARCH=$TARGETARCH TARGETVARIANT=$TARGETVARIANT" >&2; exit 1 ;; \
+    esac; \
+    url="https://github.com/astral-sh/ruff/releases/download/${RUFF_VERSION}/ruff-${asset}.tar.gz"; \
+    cd /tmp; \
+    curl --proto '=https' --tlsv1.2 -fsSL "$url" -o "ruff-${asset}.tar.gz"; \
+    curl --proto '=https' --tlsv1.2 -fsSL "${url}.sha256" -o "ruff-${asset}.tar.gz.sha256"; \
+    sha256sum -c "ruff-${asset}.tar.gz.sha256"; \
+    mkdir -p ruff-bin; \
+    tar -xzf "ruff-${asset}.tar.gz" -C ruff-bin --strip-components=1; \
+    mv ruff-bin/ruff /usr/local/bin/ruff; \
+    rm -rf "ruff-${asset}.tar.gz" "ruff-${asset}.tar.gz.sha256" ruff-bin
+
+
+FROM ghcr.io/its-me/debian:${PYTHON_TAG}
+
+ARG PYTHON_TAG
+ARG VERSION
+LABEL org.opencontainers.image.version=$VERSION
+LABEL org.opencontainers.image.source=https://github.com/its-me/image.debian
+LABEL org.opencontainers.image.title="debian-ruff"
+LABEL org.opencontainers.image.description="Extends the debian-python image with ruff, installed from the official prebuilt release binary"
+LABEL org.opencontainers.image.licenses="MIT"
+LABEL org.opencontainers.image.authors="Sergey Kanafyev <sergeykanafyev@gmail.com>"
+LABEL org.opencontainers.image.base.name="ghcr.io/its-me/debian:${PYTHON_TAG}"
+
+COPY --from=builder /usr/local/bin/ruff /usr/local/bin/ruff
+
+RUN ruff --version
+
+CMD ["ruff"]
