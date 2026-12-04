@@ -49,6 +49,14 @@ LABEL org.opencontainers.image.licenses="MIT"
 LABEL org.opencontainers.image.authors="Sergey Kanafyev <sergeykanafyev@gmail.com>"
 LABEL org.opencontainers.image.base.name="ghcr.io/its-me/debian:${PYTHON_TAG}"
 
+# ruff's riscv64 glibc binary is dynamically linked against libatomic.so.1,
+# which the Debian base images don't ship; the other architectures don't need it.
+ARG TARGETARCH
+RUN if [ "$TARGETARCH" = "riscv64" ]; then \
+        apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
+
 COPY --from=builder /usr/local/bin/ruff /usr/local/bin/ruff
 
 RUN ruff --version
