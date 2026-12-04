@@ -43,7 +43,7 @@ docker pull 1tsme/debian:testing-backports-python
 
 ### uv
 
-Extends the Python image with [uv](https://github.com/astral-sh/uv) — built from source on `linux/amd64`, `linux/arm64`, `linux/arm/v7`, and `linux/386`, and installed from the official prebuilt release binary on `linux/ppc64le`, `linux/riscv64`, and `linux/s390x` (where present), since compiling under QEMU emulation is impractically slow (hours, not minutes) on those architectures. `linux/arm/v5` is always excluded — Rust has no ARMv5 target and uv publishes no binary for it either. `oldoldstable`'s frozen main pocket can no longer satisfy the exact `build-essential`/`libssl-dev` versions needed to compile from source, so it always installs the prebuilt binary regardless of architecture.
+Extends the Python image with [uv](https://github.com/astral-sh/uv), installed from the official prebuilt release binary and verified against its published SHA-256 checksum. `linux/arm/v5` is excluded, since uv publishes no binary for it.
 
 ```
 docker pull 1tsme/debian:uv                  # stable, default flavor
