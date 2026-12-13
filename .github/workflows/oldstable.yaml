@@ -2,7 +2,7 @@ name: oldstable
 
 on:
   schedule:
-    - cron: "0 3 * * *"
+    - cron: "30 5 * * *"
   workflow_dispatch:
 
 env:

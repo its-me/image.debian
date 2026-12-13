@@ -112,7 +112,7 @@ Each suite/flavor builds whatever platforms Docker Hub currently publishes for `
 ## How it's built
 
 - Each suite/flavor has its own workflow (`.github/workflows/{stable,stable-slim,stable-backports,testing,...}.yaml`, 13 in total), all built from the same four Dockerfiles; the suite, flavor and derived tags are passed in as build-args (`SUITE`, `FLAVOR_SUFFIX`, `BASE_TAG`, `PYTHON_TAG`)
-- Every run rebuilds and republishes the suite/flavor's images: daily at 03:00 UTC and on manual dispatch
+- Every run rebuilds and republishes the suite/flavor's images: daily at 05:30 UTC and on manual dispatch
 - The platform matrix is resolved from `debian:<suite><flavor-suffix>`'s upstream manifest at run time, see [Platforms](#platforms)
 - Each image carries an `org.opencontainers.image.version` label set to the Debian release codename (e.g. `trixie`, visible via `docker inspect`)
 
