@@ -59,8 +59,21 @@ jobs:
             {"platform":"linux/s390x",   "runner":"ubuntu-latest",    "qemu":true,  "arch":"s390x",   "variant":null}
           ]'
 
-          available=$(docker buildx imagetools inspect "debian:${SUITE}${FLAVOR_SUFFIX}" --raw \
-            | jq -c '[.manifests[].platform | select(.os == "linux") | {arch: .architecture, variant: (.variant // null)}]')
+          # Docker Hub's token and registry endpoints intermittently answer with a
+          # 5xx or drop the connection, so the lookup is retried with growing pauses.
+          retry() {
+            local n
+            for n in 1 2 3 4; do
+              "$@" && return 0
+              [ "$n" -lt 4 ] || break
+              echo "::warning::attempt $n failed, retrying in $((n * 15))s" >&2
+              sleep $((n * 15))
+            done
+            return 1
+          }
+          manifest=$(retry docker buildx imagetools inspect "debian:${SUITE}${FLAVOR_SUFFIX}" --raw) \
+            || { echo "::error::failed to look up debian:${SUITE}${FLAVOR_SUFFIX}" >&2; exit 1; }
+          available=$(jq -c '[.manifests[].platform | select(.os == "linux") | {arch: .architecture, variant: (.variant // null)}]' <<<"$manifest")
 
           base=$(jq -nc --argjson known "$known" --argjson avail "$available" \
             '{include: [$known[] | select(. as $k | $avail | any(.arch == $k.arch and .variant == $k.variant)) | {platform, runner, qemu}]}')
